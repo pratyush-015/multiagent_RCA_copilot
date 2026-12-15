@@ -1,0 +1,29 @@
+# SentinelAI override layer for the official OpenTelemetry Demo
+# Usage:
+#   docker compose --env-file infra/opentelemetry-demo/.env \
+#     -f infra/opentelemetry-demo/compose.yaml \
+#     -f infra/opentelemetry-demo/compose.observability.yaml \
+#     -f infra/compose.sentinel.yaml up -d
+
+services:
+  jaeger:
+    ports:
+      - "16686:16686"
+
+  flagd:
+    ports:
+      - "8013:8013"
+      - "8016:8016"
+
+  flagd-ui:
+    ports:
+      - "4000:4000"
+
+  opensearch:
+    ports:
+      - "9200:9200"
+
+  otel-collector:
+    volumes:
+      - ../otelcol-config-sentinel.yml:/etc/otelcol-config-extras.yml
+      - ../../data/live:/var/sentinel

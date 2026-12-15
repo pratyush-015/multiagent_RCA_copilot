@@ -1,0 +1,31 @@
+# SentinelAI OpenTelemetry Collector customization layer.
+# Preserves all upstream observability exporters (Jaeger, Prometheus, OpenSearch,
+# span_metrics, debug) while exporting OTLP JSON traces/logs locally for SentinelAI
+# and using WSL2-safe memory_limiter settings.
+
+processors:
+  memory_limiter:
+    check_interval: 5s
+    limit_mib: 320
+    spike_limit_mib: 100
+
+exporters:
+  file/sentinel_traces:
+    path: /var/sentinel/otel_traces.jsonl
+    rotation:
+      max_megabytes: 25
+      max_backups: 2
+  file/sentinel_logs:
+    path: /var/sentinel/otel_logs.jsonl
+    rotation:
+      max_megabytes: 25
+      max_backups: 2
+
+service:
+  pipelines:
+    traces:
+      exporters: [debug, otlp_grpc/jaeger, span_metrics, file/sentinel_traces]
+    metrics:
+      exporters: [debug, otlp_http/prometheus]
+    logs:
+      exporters: [debug, opensearch, file/sentinel_logs]
