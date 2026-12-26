@@ -1,0 +1,85 @@
+# Local production-style stack for SentinelAI
+# Services: PostgreSQL 16, Qdrant, FastAPI Backend, and Streamlit Dashboard
+# Ready to attach a future React frontend on port 3000/5173 (CORS pre-configured).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sentinel-postgres
+    environment:
+      POSTGRES_DB: sentinelai
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinel_dev_pw}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel -d sentinelai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: sentinel-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: sentinel-api
+    environment:
+      DATABASE_URL: postgresql+psycopg://sentinel:${POSTGRES_PASSWORD:-sentinel_dev_pw}@postgres:5432/sentinelai
+      QDRANT_URL: http://qdrant:6333
+      SENTINEL_MODE: ${SENTINEL_MODE:-local_demo}
+      SENTINEL_LLM_PROVIDER: ${SENTINEL_LLM_PROVIDER:-none}
+      SENTINEL_LLM_MODEL: ${SENTINEL_LLM_MODEL:-gemini-2.0-flash}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SENTINEL_JWT_SECRET: ${SENTINEL_JWT_SECRET:-change-me-in-production}
+      SENTINEL_CORS_ORIGINS: ${SENTINEL_CORS_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:8501}
+      SENTINEL_EMBEDDING_MODEL: ${SENTINEL_EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    container_name: sentinel-ui
+    environment:
+      DATABASE_URL: postgresql+psycopg://sentinel:${POSTGRES_PASSWORD:-sentinel_dev_pw}@postgres:5432/sentinelai
+      QDRANT_URL: http://qdrant:6333
+      SENTINEL_API_URL: http://api:8000
+      SENTINEL_MODE: ${SENTINEL_MODE:-local_demo}
+      SENTINEL_LLM_PROVIDER: ${SENTINEL_LLM_PROVIDER:-none}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  qdrant_data:

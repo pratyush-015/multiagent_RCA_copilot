@@ -954,8 +954,23 @@ def _build_knowledge_documents() -> list[KnowledgeDocument]:
         ),
     ]
 
+    rc_to_incident_type: dict[str, str] = {
+        "db_connection_pool_exhaustion": "database",
+        "slow_database_queries": "database",
+        "cpu_saturation": "compute",
+        "memory_leak": "memory",
+        "cache_miss_storm": "caching",
+        "payment_gateway_timeout": "external_dependency",
+        "queue_backlog": "messaging",
+        "faulty_deployment": "deployment",
+        "dns_resolution_failure": "network",
+        "network_packet_loss": "network",
+        "disk_pressure": "storage",
+        "auth_service_failure": "authentication",
+    }
+
     docs: list[KnowledgeDocument] = []
-    for doc_id, title, service, severity, rc_key, risk, steps, body in runbooks_specs:
+    for i, (doc_id, title, service, severity, rc_key, risk, steps, body) in enumerate(runbooks_specs, start=1):
         docs.append(
             KnowledgeDocument(
                 doc_id=doc_id,
@@ -963,6 +978,8 @@ def _build_knowledge_documents() -> list[KnowledgeDocument]:
                 title=title,
                 service=service,
                 severity=severity,
+                incident_type=rc_to_incident_type.get(rc_key, "general"),
+                doc_date=f"2026-09-{min(28, i * 2):02d}",
                 root_cause_key=rc_key,
                 source=f"knowledge/runbooks/{doc_id}.md",
                 content=f"[SYNTHETIC DEMO RUNBOOK] {title}\nService: {service}\nSeverity: {severity}\n{body}",
@@ -972,7 +989,7 @@ def _build_knowledge_documents() -> list[KnowledgeDocument]:
             )
         )
 
-    for doc_id, title, service, severity, rc_key, body, steps in historical_specs:
+    for i, (doc_id, title, service, severity, rc_key, body, steps) in enumerate(historical_specs, start=1):
         docs.append(
             KnowledgeDocument(
                 doc_id=doc_id,
@@ -980,9 +997,162 @@ def _build_knowledge_documents() -> list[KnowledgeDocument]:
                 title=title,
                 service=service,
                 severity=severity,
+                incident_type=rc_to_incident_type.get(rc_key, "general"),
+                doc_date=f"2026-10-{min(28, i * 2):02d}",
                 root_cause_key=rc_key,
                 source=f"knowledge/incidents/{doc_id}.md",
                 content=f"{title}\nService: {service}\nSeverity: {severity}\n{body}",
+                remediation_steps=steps,
+                risk_level="MEDIUM",
+                is_synthetic=True,
+            )
+        )
+
+    # Additional document types for Day 2 multi-source RAG:
+    # technical_doc, log_pattern, and incident_record
+    extra_docs_specs: list[tuple[str, Any, str, str, Severity, str, str, str, list[str]]] = [
+        (
+            "TECHDOC-DB-001",
+            "technical_doc",
+            "Architecture Guide: Checkout HikariCP & PostgreSQL Connection Sizing",
+            "checkout-service",
+            "HIGH",
+            "2026-08-15",
+            "db_connection_pool_exhaustion",
+            (
+                "SYNTHETIC TECHNICAL DOC: Checkout uses HikariCP with maximumPoolSize=100, connectionTimeout=3000ms, "
+                "and leakDetectionThreshold=10000ms. Never invoke external payment HTTP APIs while holding an open "
+                "JDBC transaction, or pool waiters will spike and abort order commits."
+            ),
+            ["Keep DB transactions short-lived", "Use leakDetectionThreshold alerts"],
+        ),
+        (
+            "TECHDOC-PAY-002",
+            "technical_doc",
+            "Architecture Guide: Payment Service Circuit Breakers & Timeouts",
+            "payment-service",
+            "CRITICAL",
+            "2026-08-22",
+            "payment_gateway_timeout",
+            (
+                "SYNTHETIC TECHNICAL DOC: Payment calls external PSP APIs with Resilience4j circuit breakers "
+                "(failureRateThreshold=25%, waitDurationInOpenState=30s) and bounded 3000ms read timeouts."
+            ),
+            ["Verify secondary PSP failover routing", "Enforce idempotency keys on retries"],
+        ),
+        (
+            "TECHDOC-CACHE-003",
+            "technical_doc",
+            "Architecture Guide: Catalog Redis Stampede Protection",
+            "catalog-service",
+            "HIGH",
+            "2026-09-05",
+            "cache_miss_storm",
+            (
+                "SYNTHETIC TECHNICAL DOC: Catalog SKU lookups rely on Valkey/Redis with randomized TTL jitter "
+                "(+/-15%) and singleflight locking to protect the origin database during cache eviction storms."
+            ),
+            ["Enable singleflight coalescing", "Monitor evicted_keys/min"],
+        ),
+        (
+            "LOGPAT-DB-001",
+            "log_pattern",
+            "Log Signature Reference: HikariPool Exhaustion Errors",
+            "checkout-service",
+            "CRITICAL",
+            "2026-10-18",
+            "db_connection_pool_exhaustion",
+            (
+                "SYNTHETIC LOG PATTERN: ERR_DB_POOL_EXHAUSTED — 'HikariPool-1 - Connection is not available, "
+                "request timed out after 3000ms' / 'SQLTransientConnectionException: Unable to acquire JDBC Connection'."
+            ),
+            ["Check pg_stat_activity idle-in-transaction count"],
+        ),
+        (
+            "LOGPAT-PAY-002",
+            "log_pattern",
+            "Log Signature Reference: Upstream PSP 504 ReadTimeout",
+            "payment-service",
+            "CRITICAL",
+            "2026-10-20",
+            "payment_gateway_timeout",
+            (
+                "SYNTHETIC LOG PATTERN: ERR_PAYMENT_GATEWAY_504 — 'httpx.ReadTimeout: timed out reading response "
+                "from psp-gateway.example:443' / 'CircuitBreaker psp-authorize transitioned to OPEN'."
+            ),
+            ["Inspect upstream PSP status and latency histogram"],
+        ),
+        (
+            "LOGPAT-DNS-003",
+            "log_pattern",
+            "Log Signature Reference: CoreDNS SERVFAIL & gaierror",
+            "api-gateway",
+            "CRITICAL",
+            "2026-10-24",
+            "dns_resolution_failure",
+            (
+                "SYNTHETIC LOG PATTERN: ERR_DNS_SERVFAIL — 'socket.gaierror: [Errno -3] Temporary failure in "
+                "name resolution' / 'CoreDNS upstream UDP/53 lookup returned SERVFAIL'."
+            ),
+            ["Check CoreDNS pods and conntrack saturation"],
+        ),
+        (
+            "INCREC-001",
+            "incident_record",
+            "Structured Incident Record: Checkout DB Pool Saturation (Nov 2026)",
+            "checkout-service",
+            "CRITICAL",
+            "2026-11-12",
+            "db_connection_pool_exhaustion",
+            (
+                "SYNTHETIC INCIDENT RECORD: Ticket=SR-2026-441, MTTR=24m, RootCause=db_connection_pool_exhaustion, "
+                "Trigger=long-running transaction lock during peak checkout load, Resolution=terminated idle tx + tuned pool."
+            ),
+            ["Terminate idle-in-transaction sessions", "Review transaction scope"],
+        ),
+        (
+            "INCREC-002",
+            "incident_record",
+            "Structured Incident Record: Recommendation CPU Quota Throttling",
+            "recommendation-service",
+            "HIGH",
+            "2026-11-10",
+            "cpu_saturation",
+            (
+                "SYNTHETIC INCIDENT RECORD: Ticket=SR-2026-419, MTTR=18m, RootCause=cpu_saturation, "
+                "Trigger=batch scoring burst exceeded CFS quota, Resolution=HPA scale-out and batch cap."
+            ),
+            ["Scale replicas horizontally", "Review CPU request/limit ratios"],
+        ),
+        (
+            "INCREC-003",
+            "incident_record",
+            "Structured Incident Record: Faulty Release v2.18 Tax Regression",
+            "checkout-service",
+            "CRITICAL",
+            "2026-11-04",
+            "faulty_deployment",
+            (
+                "SYNTHETIC INCIDENT RECORD: Ticket=SR-2026-388, MTTR=9m, RootCause=faulty_deployment, "
+                "Trigger=missing null guard in tax_engine.py, Resolution=immediate canary rollback."
+            ),
+            ["Rollback release tag after human approval", "Add regression unit test"],
+        ),
+    ]
+
+    for doc_id, d_type, title, service, severity, d_date, rc_key, body, steps in extra_docs_specs:
+        docs.append(
+            KnowledgeDocument(
+                doc_id=doc_id,
+                doc_type=d_type,
+                title=title,
+                service=service,
+                severity=severity,
+                incident_type=rc_to_incident_type.get(rc_key, "general"),
+                doc_date=d_date,
+                root_cause_key=rc_key,
+                source=f"knowledge/{d_type}/{doc_id}.md",
+                content=f"{title}\nService: {service}\nSeverity: {severity}\nDate: {d_date}\n{body}",
                 remediation_steps=steps,
                 risk_level="MEDIUM",
                 is_synthetic=True,

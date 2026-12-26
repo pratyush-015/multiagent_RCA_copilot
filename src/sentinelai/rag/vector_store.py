@@ -14,12 +14,13 @@ from qdrant_client.models import (
     Filter,
     MatchValue,
     PointStruct,
+    Range,
     VectorParams,
 )
 
 from sentinelai.config import Settings, get_settings
 from sentinelai.rag.embeddings import BaseEmbeddingProvider, create_embedding_provider
-from sentinelai.rag.ingestion import DocumentChunk
+from sentinelai.rag.ingestion import DocumentChunk, date_str_to_int
 
 _CLIENT_LOCK = Lock()
 _LOCAL_CLIENTS: dict[str, QdrantClient] = {}
@@ -59,7 +60,7 @@ def close_local_qdrant_clients() -> None:
 
 
 class QdrantVectorStore:
-    """Wrapper around Qdrant collection indexing and filtered dense search."""
+    """Wrapper around Qdrant collection indexing and metadata-filtered dense search."""
 
     def __init__(
         self,
@@ -112,9 +113,13 @@ class QdrantVectorStore:
                 "title": chunk.title,
                 "service": chunk.service,
                 "severity": chunk.severity,
+                "incident_type": chunk.incident_type,
+                "doc_date": chunk.doc_date,
+                "doc_date_int": chunk.doc_date_int,
                 "root_cause_key": chunk.root_cause_key,
                 "source": chunk.source,
                 "text": chunk.text,
+                "content_hash": chunk.content_hash,
                 "remediation_steps": chunk.remediation_steps,
                 "risk_level": chunk.risk_level,
             }
@@ -128,6 +133,9 @@ class QdrantVectorStore:
         service: str | None = None,
         severity: str | None = None,
         doc_type: str | None = None,
+        incident_type: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
     ) -> Filter | None:
         must: list[FieldCondition] = []
         if service:
@@ -136,6 +144,19 @@ class QdrantVectorStore:
             must.append(FieldCondition(key="severity", match=MatchValue(value=severity)))
         if doc_type:
             must.append(FieldCondition(key="doc_type", match=MatchValue(value=doc_type)))
+        if incident_type:
+            must.append(
+                FieldCondition(key="incident_type", match=MatchValue(value=incident_type))
+            )
+        gte_val = date_str_to_int(date_from)
+        lte_val = date_str_to_int(date_to)
+        if gte_val is not None or lte_val is not None:
+            must.append(
+                FieldCondition(
+                    key="doc_date_int",
+                    range=Range(gte=gte_val, lte=lte_val),
+                )
+            )
         return Filter(must=must) if must else None
 
     def search_dense(
@@ -145,10 +166,20 @@ class QdrantVectorStore:
         service: str | None = None,
         severity: str | None = None,
         doc_type: str | None = None,
+        incident_type: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
     ) -> list[tuple[dict[str, Any], float]]:
         """Run dense vector search against Qdrant with optional metadata filters."""
         query_vec = self.embedder.embed_query(query)
-        q_filter = self._build_filter(service=service, severity=severity, doc_type=doc_type)
+        q_filter = self._build_filter(
+            service=service,
+            severity=severity,
+            doc_type=doc_type,
+            incident_type=incident_type,
+            date_from=date_from,
+            date_to=date_to,
+        )
 
         response = self.client.query_points(
             collection_name=self.collection_name,

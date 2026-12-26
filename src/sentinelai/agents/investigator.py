@@ -9,6 +9,7 @@ from sentinelai.config import Settings, get_settings
 from sentinelai.ml.anomaly_detection import detect_metric_anomalies
 from sentinelai.ml.diagnosis import RootCauseMLClassifier
 from sentinelai.schemas import InvestigationEvidence, InvestigationState, TelemetrySource, TraceSpan
+from sentinelai.security.prompt_guard import scan_text_for_injection
 from sentinelai.telemetry.correlation import (
     compute_service_performance_from_telemetry,
     correlate_traces_and_logs,
@@ -51,9 +52,15 @@ def run_investigation_node(
     service = triage["affected_service"]
     description = state.get("incident_description", "")
     telemetry_source: TelemetrySource = state.get("telemetry_source") or cfg.telemetry_source  # type: ignore[assignment]
+    attempts = int(state.get("investigation_attempts", 0)) + 1
+    selected_tools = list(triage.get("selected_tools") or ["logs", "metrics", "traces"])
+    # On conditional retry (attempt > 1), broaden tool scope automatically
+    if attempts > 1:
+        selected_tools = ["logs", "metrics", "traces"]
 
     notes: list[str] = []
     spans: list[TraceSpan] = []
+    security_warnings = list(state.get("security_warnings", []))
 
     if telemetry_source == "live_otel":
         logs = query_logs(
@@ -124,6 +131,10 @@ def run_investigation_node(
         fault_events = []
 
     error_patterns, stack_traces, log_refs = extract_error_patterns_and_traces(logs)
+
+    # Scan ingested logs for prompt-injection attempts (treat logs as untrusted data)
+    for lg in logs:
+        security_warnings.extend(scan_text_for_injection(lg.message, source_id=lg.log_id))
 
     # Enrich error patterns with failing/slow OTel trace spans when investigating live telemetry
     for sp in spans:
@@ -201,5 +212,7 @@ def run_investigation_node(
 
     return {
         "investigation": evidence.model_dump(),
+        "investigation_attempts": attempts,
+        "security_warnings": list(dict.fromkeys(security_warnings)),
         "node_trace": trace,
     }

@@ -7,7 +7,13 @@ from typing import Any, Literal, TypedDict
 from pydantic import BaseModel, ConfigDict, Field
 
 Severity = Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
-DocType = Literal["runbook", "historical_incident"]
+DocType = Literal[
+    "runbook",
+    "historical_incident",
+    "technical_doc",
+    "log_pattern",
+    "incident_record",
+]
 RiskLevel = Literal["LOW", "HIGH", "MEDIUM"]
 ApprovalDecision = Literal["PENDING", "APPROVED", "REJECTED"]
 TelemetrySource = Literal["synthetic", "live_otel"]
@@ -156,13 +162,15 @@ class FaultInjectionRecord(BaseModel):
 
 
 class KnowledgeDocument(BaseModel):
-    """Runbook or historical postmortem document stored in the RAG knowledge base."""
+    """Knowledge document stored in the RAG knowledge base (runbooks, postmortems, docs, logs, incidents)."""
 
     doc_id: str
     doc_type: DocType
     title: str
     service: str
     severity: Severity
+    incident_type: str = "general"
+    doc_date: str = "2026-10-01"
     root_cause_key: str
     source: str
     content: str
@@ -172,7 +180,7 @@ class KnowledgeDocument(BaseModel):
 
 
 class RetrievedChunk(BaseModel):
-    """Retrieved document chunk with hybrid scoring and full source attribution."""
+    """Retrieved document chunk with hybrid scoring, reranking, and source attribution."""
 
     chunk_id: str
     doc_id: str
@@ -180,11 +188,15 @@ class RetrievedChunk(BaseModel):
     title: str
     service: str
     severity: Severity
+    incident_type: str = "general"
+    doc_date: str = "2026-10-01"
     source: str
     text: str
     bm25_score: float = 0.0
     dense_score: float = 0.0
     rrf_score: float = 0.0
+    rerank_score: float | None = None
+    reranker_backend: str = "none"
     bm25_rank: int | None = None
     dense_rank: int | None = None
 
@@ -198,6 +210,7 @@ class TriageResult(BaseModel):
     classified_severity: Severity
     incident_category: str
     investigation_requirements: list[str]
+    selected_tools: list[str] = Field(default_factory=lambda: ["logs", "metrics", "traces"])
     keywords: list[str]
     reasoning_mode: str = "deterministic_rules"
 
@@ -301,23 +314,30 @@ class InvestigationState(TypedDict, total=False):
     """Shared LangGraph state passed across all five specialist agent nodes."""
 
     # Inputs
+    thread_id: str
     incident_id: str
     incident_title: str
     incident_description: str
     requested_service: str | None
     requested_severity: Severity | None
+    incident_type_filter: str | None
+    date_from_filter: str | None
+    date_to_filter: str | None
     telemetry_source: TelemetrySource
     mode: str
+    enable_interrupt: bool
 
     # Node A: Triage Agent
     triage: dict[str, Any]
 
     # Node B: Investigation Agent
     investigation: dict[str, Any]
+    investigation_attempts: int
 
     # Node C: Knowledge Agent
     retrieved_docs: list[dict[str, Any]]
     retrieval_metadata: dict[str, Any]
+    retrieval_attempts: int
 
     # Node D: RCA Synthesis Agent
     hypotheses: list[dict[str, Any]]
@@ -325,8 +345,11 @@ class InvestigationState(TypedDict, total=False):
 
     # Node E: Safety and Human Approval Agent
     safety_gate: dict[str, Any]
+    human_decision: dict[str, Any]
 
-    # Execution metadata
+    # Security & Execution metadata
+    security_warnings: list[str]
+    conversation_history: list[dict[str, str]]
     node_trace: list[dict[str, Any]]
     total_latency_ms: float
     errors: list[str]

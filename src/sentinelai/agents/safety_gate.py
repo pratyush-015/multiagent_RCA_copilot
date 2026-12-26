@@ -39,6 +39,7 @@ def run_safety_gate_node(
     investigation = state["investigation"]
     hypotheses = state.get("hypotheses", [])
     retrieved_docs = state.get("retrieved_docs", [])
+    security_warnings = list(state.get("security_warnings", []))
 
     anomaly = investigation.get("anomaly_summary", {})
     has_logs = len(investigation.get("matched_logs", [])) > 0
@@ -56,6 +57,10 @@ def run_safety_gate_node(
         ),
         f"Knowledge retrieval check: {len(retrieved_docs)} supporting RAG documents retrieved.",
     ]
+    if security_warnings:
+        checks.append(
+            f"SECURITY ALERT: {len(security_warnings)} prompt-injection pattern(s) neutralized in untrusted evidence."
+        )
 
     if not hypotheses:
         gate = SafetyGateResult(

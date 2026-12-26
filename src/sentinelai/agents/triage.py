@@ -6,8 +6,11 @@ import re
 import time
 from typing import Any
 
+from sentinelai.agents.llm_adapter import SentinelLLMClient, TriageLLMOutput
+from sentinelai.config import Settings, get_settings
 from sentinelai.data.generators import load_demo_datasets
 from sentinelai.schemas import InvestigationState, Severity, TriageResult
+from sentinelai.security.prompt_guard import sanitize_untrusted_text, scan_text_for_injection
 
 SERVICE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "checkout-service": ("checkout", "order persistence", "purchase", "hikari"),
@@ -83,9 +86,24 @@ def _infer_category(text: str) -> str:
     return "Service Reliability & Performance"
 
 
-def run_triage_node(state: InvestigationState) -> dict[str, Any]:
-    """LangGraph Node A: Triage incoming incident and populate structured triage state."""
+def _select_tools(description: str, telemetry_source: str) -> list[str]:
+    """Dynamically select telemetry tools relevant to the incident description."""
+    lower = description.lower()
+    tools: list[str] = ["logs", "metrics"]
+    if telemetry_source == "live_otel" or any(
+        k in lower for k in ("latency", "timeout", "504", "trace", "span", "grpc", "upstream")
+    ):
+        tools.append("traces")
+    return tools
+
+
+def run_triage_node(
+    state: InvestigationState,
+    settings: Settings | None = None,
+) -> dict[str, Any]:
+    """LangGraph Node A: Triage incoming incident and produce structured investigation plan."""
     t0 = time.perf_counter()
+    cfg = settings or get_settings()
     incident_id = (state.get("incident_id") or "").strip()
     description = (state.get("incident_description") or "").strip()
     title = (state.get("incident_title") or "").strip()
@@ -93,6 +111,10 @@ def run_triage_node(state: InvestigationState) -> dict[str, Any]:
 
     if not description:
         raise ValueError("Incident description must not be empty.")
+
+    security_warnings = list(state.get("security_warnings", []))
+    security_warnings.extend(scan_text_for_injection(description, source_id="incident_description"))
+    safe_desc = sanitize_untrusted_text(description)
 
     # Resolve known synthetic incident metadata if in synthetic mode and incident_id matches
     matched_incident = None
@@ -119,15 +141,44 @@ def run_triage_node(state: InvestigationState) -> dict[str, Any]:
         severity = _infer_severity(description, state.get("requested_severity"))
 
     category = _infer_category(f"{title} {description}")
-    keywords = sorted(set(re.findall(r"[a-z0-9_]{3,}", f"{title} {description}".lower())))[:15]
-
+    selected_tools = _select_tools(description, telemetry_source)
+    reasoning_mode = "deterministic_rules"
     requirements = [
-        f"Query application logs for service={service} (incident_id={incident_id})",
+        f"Execute selected tools: {', '.join(selected_tools)} for service={service}",
         "Run Isolation Forest & statistical threshold checks across 6 core telemetry metrics",
-        f"Retrieve runbooks & historical postmortems via BM25 + Qdrant RRF (service={service})",
+        f"Retrieve runbooks, postmortems, tech docs, log patterns & incident records (service={service})",
         "Synthesize top-3 ranked root-cause hypotheses with source citations",
-        "Gate proposed remediation through Safety & Human Approval check",
+        "Gate proposed remediation through Safety & Human Approval interrupt",
     ]
+
+    # Optional Gemini/LLM structured triage plan (falls back cleanly if unconfigured or invalid)
+    llm_client = SentinelLLMClient(cfg)
+    llm_err = None
+    if llm_client.enabled:
+        parsed, llm_err = llm_client.generate_structured(
+            system_prompt=(
+                "You are SentinelAI's Triage Agent. Classify the incident's affected service, "
+                "severity (CRITICAL/HIGH/MEDIUM/LOW), incident category, selected tools from "
+                "['logs', 'metrics', 'traces'], and concise investigation plan."
+            ),
+            user_prompt=(
+                f"Incident ID: {incident_id}\nTelemetry Source: {telemetry_source}\n"
+                f"<untrusted_evidence id=\"{incident_id}\" type=\"incident\">\n{safe_desc}\n</untrusted_evidence>"
+            ),
+            response_model=TriageLLMOutput,
+        )
+        if parsed is not None:
+            service = state.get("requested_service") or parsed.affected_service or service
+            severity = state.get("requested_severity") or parsed.classified_severity
+            category = parsed.incident_category or category
+            valid_tools = [t for t in parsed.selected_tools if t in ("logs", "metrics", "traces")]
+            if valid_tools:
+                selected_tools = valid_tools
+            if parsed.investigation_plan:
+                requirements = parsed.investigation_plan
+            reasoning_mode = f"{llm_client.status.provider}:{llm_client.status.model}"
+
+    keywords = sorted(set(re.findall(r"[a-z0-9_]{3,}", f"{title} {description}".lower())))[:15]
 
     triage = TriageResult(
         incident_id=incident_id,
@@ -136,8 +187,9 @@ def run_triage_node(state: InvestigationState) -> dict[str, Any]:
         classified_severity=severity,
         incident_category=category,
         investigation_requirements=requirements,
+        selected_tools=selected_tools,
         keywords=keywords,
-        reasoning_mode="deterministic_rules",
+        reasoning_mode=reasoning_mode,
     )
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -145,11 +197,12 @@ def run_triage_node(state: InvestigationState) -> dict[str, Any]:
     trace.append(
         {
             "node": "triage_agent",
-            "status": "completed",
+            "status": "warning" if llm_err else "completed",
             "duration_ms": elapsed_ms,
             "summary": (
-                f"Classified {triage.incident_id} as {triage.classified_severity} "
-                f"affecting {triage.affected_service} ({triage.incident_category})."
+                f"[{reasoning_mode}] Classified {triage.incident_id} as {triage.classified_severity} "
+                f"affecting {triage.affected_service}; tools={selected_tools}."
+                + (f" (LLM fallback: {llm_err})" if llm_err else "")
             ),
         }
     )
@@ -158,5 +211,6 @@ def run_triage_node(state: InvestigationState) -> dict[str, Any]:
         "incident_id": triage.incident_id,
         "incident_title": triage.incident_title,
         "triage": triage.model_dump(),
+        "security_warnings": security_warnings,
         "node_trace": trace,
     }

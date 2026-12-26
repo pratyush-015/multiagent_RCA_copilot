@@ -173,6 +173,57 @@ SentinelAI integrates the maintained [OpenTelemetry Demo](infra/opentelemetry-de
    python scripts/otel_demo.py down
    ```
 
+### Day 2 — Advanced RAG Engineering & Ablation
+
+- Supports 5 document types (`runbook`, `historical_incident`, `technical_doc`, `log_pattern`, `incident_record`) with **contextual chunk headers** and **exact-hash + near-duplicate Jaccard deduplication**.
+- Metadata filtering by `service`, `incident_type`, `severity`, `doc_type`, and date range (`date_from`/`date_to` stored as `YYYYMMDD` integers for Qdrant `Range` queries).
+- Deterministic SRE **query rewriting** (`src/sentinelai/rag/query_rewriter.py`) and **reranking** (`CrossEncoderReranker` when locally cached, falling back explicitly to `LexicalCrossScoreReranker`).
+- Run the reproducible 5-way ablation benchmark:
+  ```bash
+  python scripts/run_rag_ablation.py
+  ```
+  Outputs: `artifacts/rag_ablation_results.json` and `artifacts/rag_ablation_report.md`. Measured results (46 deduplicated chunks, 15 synthetic incidents, `all-MiniLM-L6-v2` + `lexical-cross-score-fallback`, no metadata filter shortcut):
+
+  | Method | Recall@5 | MRR@5 | Median (ms) | P95 (ms) |
+  | --- | --- | --- | --- | --- |
+  | Basic Dense Vector RAG (`dense_only`) | 1.0000 | 0.9667 | 9.61 | 15.19 |
+  | BM25 Keyword Search (`bm25_only`) | 1.0000 | 0.9333 | 0.63 | 0.77 |
+  | Hybrid RAG (`hybrid_rrf`) | 1.0000 | 0.9667 | 8.62 | 10.38 |
+  | Hybrid RAG + Reranking (`hybrid_rerank`) | 1.0000 | 0.9333 | 9.67 | 12.92 |
+  | Hybrid RAG + Query Rewriting + Reranking | 1.0000 | 0.9667 | 10.05 | 11.33 |
+
+  *No superiority claim is made beyond these measured benchmark values.*
+
+### Day 3 — Configurable Gemini LLM, Advanced LangGraph & Security
+
+- Configure **Google Gemini API** purely via environment variables (no hardcoded keys):
+  ```bash
+  SENTINEL_LLM_PROVIDER=gemini
+  SENTINEL_LLM_MODEL=gemini-2.0-flash
+  GEMINI_API_KEY=<your-key>
+  ```
+  When no API key is configured, SentinelAI runs cleanly in deterministic `local_demo` mode.
+- Adds **Pydantic structured LLM outputs**, **exponential-backoff retries**, **conditional graph routing** (automatic broadened retry on empty live telemetry or low retrieval count), **LangGraph `interrupt()` + `Command(resume=...)` human approval**, and **persistent SQLite investigation/conversation history** (`data/sentinel_state.db`).
+- **Prompt-Injection Defense (`src/sentinelai/security/prompt_guard.py`)**: Scans all user inputs, logs, and retrieved documents for injection/override patterns, neutralizes tag breakouts, wraps evidence in `<untrusted_evidence>` blocks, and surfaces security warnings in the Safety Gate and UI.
+
+### Day 4 — 54-Incident Held-Out Benchmark, Ablations, Charts & Error Analysis
+
+- Strictly separated splits:
+  - **ML Train Split:** 15 incidents (`data/demo/`)
+  - **Held-Out Evaluation Split:** **54 labelled incidents** (`data/benchmark/` — `36` controlled synthetic across `standard`/`noisy`/`hard` tiers + `18` original paraphrased scenarios inspired by publicly documented SRE postmortem patterns; no proprietary logs copied)
+  - **Retrieval Corpus:** excludes held-out `incident_record` entries; audited by `audit_benchmark_leakage()` (`0` violations, max Jaccard `0.1875`).
+- Run the reproducible benchmark:
+  ```bash
+  python scripts/run_benchmark.py
+  ```
+- Key measured results (`all-MiniLM-L6-v2` + `lexical-cross-score-fallback`, no LLM API key configured):
+  - **Hybrid Full:** Top-1 **`90.74%`**, Top-3 **`98.15%`** (vs. ML-Only `88.89%`/`96.30%`, Rules-Only `87.04%`/`94.44%`)
+  - **Retrieval:** Recall@5 **`0.9352`**, MRR@5 **`0.7568`**, Context Precision@5 **`0.8449`**, Context Recall@5 **`0.9352`**
+  - **Latency & Cost:** P50 **`169.92 ms`**, P95 **`202.19 ms`**, API Cost **`$0.00` (deterministic local mode)**
+  - **Ragas Faithfulness / Answer Relevance:** `NOT_EVALUATED (ragas package not installed)` (adapter implemented in `src/sentinelai/evaluation/ragas_adapter.py`)
+  - **Error Analysis:** `5` wrong Top-1 (`4` with missing logs; `4/5` recovered in Top-3), `11` misleading Top-1 docs, `8` missing-evidence cases, `0` tool failures
+- Artifacts: `artifacts/benchmark_results_54.json`, `artifacts/benchmark_report_54.md`, `artifacts/benchmark_error_analysis.md`, and 3 charts under `artifacts/charts/`.
+
 ---
 
 ## 9. Dashboard Screenshots
@@ -209,8 +260,9 @@ See `artifacts/evaluation_report.md` after running `python scripts/run_eval.py` 
 | Simulated Human Approval Audit | **Implemented (P0)** | Persisted to `data/approvals.json` |
 | Reproducible Evaluation & Artifacts | **Implemented (P0)** | `scripts/run_eval.py` |
 | OpenTelemetry Demo & Prometheus Live Ingestion | **Implemented (Day 1)** | `src/sentinelai/telemetry/` + `infra/compose.sentinel.yaml` (traces, logs, PromQL, correlation, timeline, fault injection) |
-| Live LLM Synthesis (OpenAI/Gemini/Claude) | **Planned (P1)** | Interface stub in `agents/llm_adapter.py` |
-| Cross-Encoder Reranker & Cloud Qdrant | **Planned (P1)** | Hooks in `rag/hybrid_search.py` & `rag/vector_store.py` |
+| Advanced RAG (5 doc types, contextual chunking, dedup, filters, rewriting, reranking, ablation) | **Implemented (Day 2)** | `src/sentinelai/rag/` + `scripts/run_rag_ablation.py` (uses `lexical-cross-score-fallback` unless CrossEncoder weights are cached) |
+| Configurable Gemini LLM, Conditional Routing, Checkpoints, Interrupts & Prompt Guard | **Implemented (Day 3)** | `agents/llm_adapter.py`, `agents/persistence.py`, `security/prompt_guard.py` (falls back deterministically without API key) |
+| Cross-Encoder Neural Weights (optional cached model) & Cloud Qdrant | **Optional / P1** | Hooks ready in `rag/reranker.py` & `rag/vector_store.py` |
 | RAGAS Faithfulness Evaluation | **Planned (P1)** | Placeholder guarded in `evaluation/metrics.py` |
 | FastAPI Backend, Docker, CI/CD, AWS/Azure | **Planned (P1)** | See deployment plan below |
 

@@ -19,14 +19,34 @@ class Settings:
 
     project_root: Path = PROJECT_ROOT
     mode: str = os.getenv("SENTINEL_MODE", "local_demo")
+    # LLM configuration (Day 3: primary Google Gemini API, optional OpenAI/Anthropic)
+    # Never hardcode API keys; read strictly from environment variables.
     llm_provider: str = os.getenv("SENTINEL_LLM_PROVIDER", "none")
-    llm_model: str = os.getenv("SENTINEL_LLM_MODEL", "none")
+    llm_model: str = os.getenv("SENTINEL_LLM_MODEL", "gemini-2.0-flash")
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", "")
+    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
+    anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+    llm_timeout_seconds: float = float(os.getenv("SENTINEL_LLM_TIMEOUT", "25.0"))
+    llm_max_retries: int = int(os.getenv("SENTINEL_LLM_MAX_RETRIES", "2"))
 
+    # Advanced RAG configuration (Day 2)
     embedding_model: str = os.getenv(
         "SENTINEL_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
     )
     allow_embedding_fallback: bool = (
         os.getenv("SENTINEL_ALLOW_EMBEDDING_FALLBACK", "true").lower() == "true"
+    )
+    reranker_model: str = os.getenv(
+        "SENTINEL_RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    )
+    enable_query_rewriting: bool = (
+        os.getenv("SENTINEL_ENABLE_QUERY_REWRITING", "true").lower() == "true"
+    )
+    enable_reranking: bool = (
+        os.getenv("SENTINEL_ENABLE_RERANKING", "true").lower() == "true"
+    )
+    enable_contextual_chunking: bool = (
+        os.getenv("SENTINEL_ENABLE_CONTEXTUAL_CHUNKING", "true").lower() == "true"
     )
 
     qdrant_path: Path = PROJECT_ROOT / os.getenv("SENTINEL_QDRANT_PATH", "data/qdrant")
@@ -40,6 +60,26 @@ class Settings:
     knowledge_dir: Path = PROJECT_ROOT / "data" / "knowledge"
     artifacts_dir: Path = PROJECT_ROOT / "artifacts"
     approvals_file: Path = PROJECT_ROOT / "data" / "approvals.json"
+    state_db_path: Path = PROJECT_ROOT / os.getenv(
+        "SENTINEL_STATE_DB_PATH", "data/sentinel_state.db"
+    )
+
+    # Day 5: Backend API, PostgreSQL, Auth, RBAC, CORS & Caching
+    database_url: str = os.getenv(
+        "DATABASE_URL",
+        f"sqlite:///{(PROJECT_ROOT / 'data' / 'sentinel_backend.db').as_posix()}",
+    )
+    jwt_secret: str = os.getenv("SENTINEL_JWT_SECRET", "")
+    jwt_algorithm: str = os.getenv("SENTINEL_JWT_ALGORITHM", "HS256")
+    jwt_expire_minutes: int = int(os.getenv("SENTINEL_JWT_EXPIRE_MINUTES", "60"))
+    cors_origins: str = os.getenv(
+        "SENTINEL_CORS_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:8501"
+    )
+    cache_ttl_seconds: int = int(os.getenv("SENTINEL_CACHE_TTL_SECONDS", "120"))
+    cache_max_size: int = int(os.getenv("SENTINEL_CACHE_MAX_SIZE", "256"))
+    rate_limit_default: str = os.getenv("SENTINEL_RATE_LIMIT_DEFAULT", "60/minute")
+    rate_limit_sensitive: str = os.getenv("SENTINEL_RATE_LIMIT_SENSITIVE", "15/minute")
+    seed_demo_users: bool = os.getenv("SENTINEL_SEED_DEMO_USERS", "true").lower() == "true"
 
     # Day 1: Real OpenTelemetry & Prometheus observability settings
     telemetry_source: str = os.getenv("SENTINEL_TELEMETRY_SOURCE", "synthetic")

@@ -1,0 +1,989 @@
+[
+  {
+    "incident_id": "BENCH-SYN-001",
+    "title": "[Controlled/Standard] Database connection pool exhaustion on billing-service",
+    "description": "Billing API threads stuck waiting for PostgreSQL connections; active pool maxed out at 100/100.",
+    "service": "billing-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-01T10:00:00Z",
+    "ground_truth_root_cause": "db_connection_pool_exhaustion",
+    "ground_truth_label": "Database connection pool exhaustion",
+    "expected_doc_ids": [
+      "RUNBOOK-DB-001",
+      "TECHDOC-DB-001"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-002",
+    "title": "[Controlled/Noisy] Database connection pool exhaustion on billing-service",
+    "description": "Elevated response times and intermittent 5xx errors while DB sessions pile up during invoicing batch.",
+    "service": "billing-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-01T12:00:00Z",
+    "ground_truth_root_cause": "db_connection_pool_exhaustion",
+    "ground_truth_label": "Database connection pool exhaustion",
+    "expected_doc_ids": [
+      "RUNBOOK-DB-001",
+      "TECHDOC-DB-001"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-003",
+    "title": "[Controlled/Hard] Ambiguous billing-service degradation",
+    "description": "Customer invoicing stalled with sporadic timeouts; downstream calls appear sluggish.",
+    "service": "billing-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-01T14:00:00Z",
+    "ground_truth_root_cause": "db_connection_pool_exhaustion",
+    "ground_truth_label": "Database connection pool exhaustion",
+    "expected_doc_ids": [
+      "RUNBOOK-DB-001",
+      "TECHDOC-DB-001"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-004",
+    "title": "[Controlled/Standard] CPU saturation on pricing-service",
+    "description": "Pricing engine containers hit CPU quota throttling with elevated run-queue latency.",
+    "service": "pricing-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-01T16:00:00Z",
+    "ground_truth_root_cause": "cpu_saturation",
+    "ground_truth_label": "CPU saturation",
+    "expected_doc_ids": [
+      "RUNBOOK-CPU-002"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-005",
+    "title": "[Controlled/Noisy] CPU saturation on pricing-service",
+    "description": "Latency climbed sharply during discount recalculation; host compute cores nearly pinned.",
+    "service": "pricing-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-01T18:00:00Z",
+    "ground_truth_root_cause": "cpu_saturation",
+    "ground_truth_label": "CPU saturation",
+    "expected_doc_ids": [
+      "RUNBOOK-CPU-002"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-006",
+    "title": "[Controlled/Hard] Ambiguous pricing-service degradation",
+    "description": "Dynamic pricing requests timing out intermittently under burst traffic.",
+    "service": "pricing-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-01T20:00:00Z",
+    "ground_truth_root_cause": "cpu_saturation",
+    "ground_truth_label": "CPU saturation",
+    "expected_doc_ids": [
+      "RUNBOOK-CPU-002"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-007",
+    "title": "[Controlled/Standard] Memory leak on session-service",
+    "description": "Session pods experienced gradual heap exhaustion followed by container OOMKilled restarts.",
+    "service": "session-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-01T22:00:00Z",
+    "ground_truth_root_cause": "memory_leak",
+    "ground_truth_label": "Memory leak",
+    "expected_doc_ids": [
+      "RUNBOOK-MEM-003"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-008",
+    "title": "[Controlled/Noisy] Memory leak on session-service",
+    "description": "Service latency fluctuates alongside frequent full garbage collection pauses and rising RSS.",
+    "service": "session-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-02T00:00:00Z",
+    "ground_truth_root_cause": "memory_leak",
+    "ground_truth_label": "Memory leak",
+    "expected_doc_ids": [
+      "RUNBOOK-MEM-003"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-009",
+    "title": "[Controlled/Hard] Ambiguous session-service degradation",
+    "description": "Pods restarting every few hours without recent code deployments.",
+    "service": "session-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-02T02:00:00Z",
+    "ground_truth_root_cause": "memory_leak",
+    "ground_truth_label": "Memory leak",
+    "expected_doc_ids": [
+      "RUNBOOK-MEM-003"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-010",
+    "title": "[Controlled/Standard] Cache failure or cache miss storm on storefront-service",
+    "description": "In-memory Redis cluster eviction caused a cache miss storm and massive origin read amplification.",
+    "service": "storefront-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-02T04:00:00Z",
+    "ground_truth_root_cause": "cache_miss_storm",
+    "ground_truth_label": "Cache failure or cache miss storm",
+    "expected_doc_ids": [
+      "RUNBOOK-CACHE-004",
+      "TECHDOC-CACHE-003"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-011",
+    "title": "[Controlled/Noisy] Cache failure or cache miss storm on storefront-service",
+    "description": "Sudden spike in database read traffic and API p95 after cluster key expiry window.",
+    "service": "storefront-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-02T06:00:00Z",
+    "ground_truth_root_cause": "cache_miss_storm",
+    "ground_truth_label": "Cache failure or cache miss storm",
+    "expected_doc_ids": [
+      "RUNBOOK-CACHE-004",
+      "TECHDOC-CACHE-003"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-012",
+    "title": "[Controlled/Hard] Ambiguous storefront-service degradation",
+    "description": "Product pages slow across all regions immediately after scheduled maintenance flush.",
+    "service": "storefront-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-02T08:00:00Z",
+    "ground_truth_root_cause": "cache_miss_storm",
+    "ground_truth_label": "Cache failure or cache miss storm",
+    "expected_doc_ids": [
+      "RUNBOOK-CACHE-004",
+      "TECHDOC-CACHE-003"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-013",
+    "title": "[Controlled/Standard] Payment gateway timeout on billing-service",
+    "description": "Upstream external card processor stopped responding within 5s, opening payment circuit breakers.",
+    "service": "billing-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-02T10:00:00Z",
+    "ground_truth_root_cause": "payment_gateway_timeout",
+    "ground_truth_label": "Payment gateway timeout",
+    "expected_doc_ids": [
+      "RUNBOOK-PAY-005",
+      "TECHDOC-PAY-002"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-014",
+    "title": "[Controlled/Noisy] Payment gateway timeout on billing-service",
+    "description": "Checkout confirmations returning 504 errors while internal compute and database stay nominal.",
+    "service": "billing-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-02T12:00:00Z",
+    "ground_truth_root_cause": "payment_gateway_timeout",
+    "ground_truth_label": "Payment gateway timeout",
+    "expected_doc_ids": [
+      "RUNBOOK-PAY-005",
+      "TECHDOC-PAY-002"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-015",
+    "title": "[Controlled/Hard] Ambiguous billing-service degradation",
+    "description": "Intermittent settlement failures reported by merchants for credit card orders.",
+    "service": "billing-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-02T14:00:00Z",
+    "ground_truth_root_cause": "payment_gateway_timeout",
+    "ground_truth_label": "Payment gateway timeout",
+    "expected_doc_ids": [
+      "RUNBOOK-PAY-005",
+      "TECHDOC-PAY-002"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-016",
+    "title": "[Controlled/Standard] Queue backlog on notification-service",
+    "description": "Asynchronous event queue consumer lag climbed past 40k messages with frequent group rebalances.",
+    "service": "notification-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-02T16:00:00Z",
+    "ground_truth_root_cause": "queue_backlog",
+    "ground_truth_label": "Queue backlog",
+    "expected_doc_ids": [
+      "RUNBOOK-QUEUE-006"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-017",
+    "title": "[Controlled/Noisy] Queue backlog on notification-service",
+    "description": "Order confirmation emails severely delayed; broker partition offset lag expanding continuously.",
+    "service": "notification-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-02T18:00:00Z",
+    "ground_truth_root_cause": "queue_backlog",
+    "ground_truth_label": "Queue backlog",
+    "expected_doc_ids": [
+      "RUNBOOK-QUEUE-006"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-018",
+    "title": "[Controlled/Hard] Ambiguous notification-service degradation",
+    "description": "Downstream notifications delayed by 20 minutes despite healthy HTTP ingress.",
+    "service": "notification-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-02T20:00:00Z",
+    "ground_truth_root_cause": "queue_backlog",
+    "ground_truth_label": "Queue backlog",
+    "expected_doc_ids": [
+      "RUNBOOK-QUEUE-006"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-019",
+    "title": "[Controlled/Standard] Slow database queries on analytics-service",
+    "description": "Unindexed full sequential scan on audit_events saturated DB I/O and triggered statement timeouts.",
+    "service": "analytics-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-02T22:00:00Z",
+    "ground_truth_root_cause": "slow_database_queries",
+    "ground_truth_label": "Slow database queries",
+    "expected_doc_ids": [
+      "RUNBOOK-SQL-007"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-020",
+    "title": "[Controlled/Noisy] Slow database queries on analytics-service",
+    "description": "Reporting queries taking over 4 seconds while replica read latency and active sessions rise.",
+    "service": "analytics-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-03T00:00:00Z",
+    "ground_truth_root_cause": "slow_database_queries",
+    "ground_truth_label": "Slow database queries",
+    "expected_doc_ids": [
+      "RUNBOOK-SQL-007"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-021",
+    "title": "[Controlled/Hard] Ambiguous analytics-service degradation",
+    "description": "Dashboard queries intermittently canceled with elevated response latency.",
+    "service": "analytics-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-03T02:00:00Z",
+    "ground_truth_root_cause": "slow_database_queries",
+    "ground_truth_label": "Slow database queries",
+    "expected_doc_ids": [
+      "RUNBOOK-SQL-007"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-022",
+    "title": "[Controlled/Standard] Faulty software deployment on checkout-service",
+    "description": "HTTP 500 error spike began two minutes after rollout of canary release v3.4.1.",
+    "service": "checkout-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-03T04:00:00Z",
+    "ground_truth_root_cause": "faulty_deployment",
+    "ground_truth_label": "Faulty software deployment",
+    "expected_doc_ids": [
+      "RUNBOOK-DEP-008"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-023",
+    "title": "[Controlled/Noisy] Faulty software deployment on checkout-service",
+    "description": "Unhandled null attribute exceptions surged right after automated CI/CD deployment sync.",
+    "service": "checkout-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-03T06:00:00Z",
+    "ground_truth_root_cause": "faulty_deployment",
+    "ground_truth_label": "Faulty software deployment",
+    "expected_doc_ids": [
+      "RUNBOOK-DEP-008"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-024",
+    "title": "[Controlled/Hard] Ambiguous checkout-service degradation",
+    "description": "Error rate jumped abruptly from 0.4% to 29% with flat CPU and normal DB usage.",
+    "service": "checkout-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-03T08:00:00Z",
+    "ground_truth_root_cause": "faulty_deployment",
+    "ground_truth_label": "Faulty software deployment",
+    "expected_doc_ids": [
+      "RUNBOOK-DEP-008"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-025",
+    "title": "[Controlled/Standard] DNS resolution failure on edge-proxy",
+    "description": "Service discovery lookups returned intermittent NXDOMAIN and SERVFAIL from cluster DNS.",
+    "service": "edge-proxy",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-03T10:00:00Z",
+    "ground_truth_root_cause": "dns_resolution_failure",
+    "ground_truth_label": "DNS resolution failure",
+    "expected_doc_ids": [
+      "RUNBOOK-DNS-009"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-026",
+    "title": "[Controlled/Noisy] DNS resolution failure on edge-proxy",
+    "description": "Upstream proxy requests failing to resolve internal hostnames during traffic ramp.",
+    "service": "edge-proxy",
+    "severity": "HIGH",
+    "started_at": "2026-12-03T12:00:00Z",
+    "ground_truth_root_cause": "dns_resolution_failure",
+    "ground_truth_label": "DNS resolution failure",
+    "expected_doc_ids": [
+      "RUNBOOK-DNS-009"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-027",
+    "title": "[Controlled/Hard] Ambiguous edge-proxy degradation",
+    "description": "Cross-service calls intermittently fail to connect before TCP handshake.",
+    "service": "edge-proxy",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-03T14:00:00Z",
+    "ground_truth_root_cause": "dns_resolution_failure",
+    "ground_truth_label": "DNS resolution failure",
+    "expected_doc_ids": [
+      "RUNBOOK-DNS-009"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-028",
+    "title": "[Controlled/Standard] Disk pressure on log-pipeline",
+    "description": "Unrotated debug logs consumed 98% of /var/log volume causing ENOSPC write failures.",
+    "service": "log-pipeline",
+    "severity": "HIGH",
+    "started_at": "2026-12-03T16:00:00Z",
+    "ground_truth_root_cause": "disk_pressure",
+    "ground_truth_label": "Disk pressure",
+    "expected_doc_ids": [
+      "RUNBOOK-DISK-010"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-029",
+    "title": "[Controlled/Noisy] Disk pressure on log-pipeline",
+    "description": "Node disk pressure taint evicted ingestion pods as WAL fsync latency spiked.",
+    "service": "log-pipeline",
+    "severity": "HIGH",
+    "started_at": "2026-12-03T18:00:00Z",
+    "ground_truth_root_cause": "disk_pressure",
+    "ground_truth_label": "Disk pressure",
+    "expected_doc_ids": [
+      "RUNBOOK-DISK-010"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-030",
+    "title": "[Controlled/Hard] Ambiguous log-pipeline degradation",
+    "description": "Telemetry writes failing intermittently on two stateful ingestion nodes.",
+    "service": "log-pipeline",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-03T20:00:00Z",
+    "ground_truth_root_cause": "disk_pressure",
+    "ground_truth_label": "Disk pressure",
+    "expected_doc_ids": [
+      "RUNBOOK-DISK-010"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-031",
+    "title": "[Controlled/Standard] Network packet loss on inventory-service",
+    "description": "Inter-zone peering link experienced 4% packet loss causing TCP retransmissions and gRPC drops.",
+    "service": "inventory-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-03T22:00:00Z",
+    "ground_truth_root_cause": "network_packet_loss",
+    "ground_truth_label": "Network packet loss",
+    "expected_doc_ids": [
+      "RUNBOOK-NET-011"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-032",
+    "title": "[Controlled/Noisy] Network packet loss on inventory-service",
+    "description": "Cross-AZ RPC calls show extreme jitter and socket resets while host resources stay idle.",
+    "service": "inventory-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-04T00:00:00Z",
+    "ground_truth_root_cause": "network_packet_loss",
+    "ground_truth_label": "Network packet loss",
+    "expected_doc_ids": [
+      "RUNBOOK-NET-011"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-033",
+    "title": "[Controlled/Hard] Ambiguous inventory-service degradation",
+    "description": "Intermittent RPC UNAVAILABLE errors affecting only cross-zone traffic.",
+    "service": "inventory-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-04T02:00:00Z",
+    "ground_truth_root_cause": "network_packet_loss",
+    "ground_truth_label": "Network packet loss",
+    "expected_doc_ids": [
+      "RUNBOOK-NET-011"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-034",
+    "title": "[Controlled/Standard] Authentication service failure on identity-service",
+    "description": "Bearer token verification rejected valid sessions after incomplete JWKS signing key rotation.",
+    "service": "identity-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-04T04:00:00Z",
+    "ground_truth_root_cause": "auth_service_failure",
+    "ground_truth_label": "Authentication service failure",
+    "expected_doc_ids": [
+      "RUNBOOK-AUTH-012"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "standard",
+    "reference_pattern": "Controlled synthetic standard variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-035",
+    "title": "[Controlled/Noisy] Authentication service failure on identity-service",
+    "description": "Surge in HTTP 401 and 503 auth errors affecting login and protected checkout endpoints.",
+    "service": "identity-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-04T06:00:00Z",
+    "ground_truth_root_cause": "auth_service_failure",
+    "ground_truth_label": "Authentication service failure",
+    "expected_doc_ids": [
+      "RUNBOOK-AUTH-012"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "noisy",
+    "reference_pattern": "Controlled synthetic noisy/confounded variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-SYN-036",
+    "title": "[Controlled/Hard] Ambiguous identity-service degradation",
+    "description": "Users unexpectedly logged out across web and mobile apps with valid credentials.",
+    "service": "identity-service",
+    "severity": "MEDIUM",
+    "started_at": "2026-12-04T08:00:00Z",
+    "ground_truth_root_cause": "auth_service_failure",
+    "ground_truth_label": "Authentication service failure",
+    "expected_doc_ids": [
+      "RUNBOOK-AUTH-012"
+    ],
+    "origin": "synthetic_controlled",
+    "difficulty": "hard",
+    "reference_pattern": "Controlled synthetic hard/ambiguous variation",
+    "license_note": "Original synthetic scenario",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-001",
+    "title": "WAF-Style Regex CPU Exhaustion",
+    "description": "A newly pushed regular expression caused catastrophic backtracking and pinned proxy CPU cores at 99%.",
+    "service": "edge-proxy",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-04T10:00:00Z",
+    "ground_truth_root_cause": "cpu_saturation",
+    "ground_truth_label": "CPU saturation",
+    "expected_doc_ids": [
+      "RUNBOOK-CPU-002"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: edge regex backtracking outage (paraphrased)",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-002",
+    "title": "Primary DB Pool Saturation During Replay",
+    "description": "Traffic replay exhausted database connection pools while active checkout transactions stalled on lock waits.",
+    "service": "order-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-04T12:00:00Z",
+    "ground_truth_root_cause": "db_connection_pool_exhaustion",
+    "ground_truth_label": "Database connection pool exhaustion",
+    "expected_doc_ids": [
+      "RUNBOOK-DB-001",
+      "TECHDOC-DB-001"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: DB connection saturation postmortem (paraphrased)",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-003",
+    "title": "Retail Peak Checkout Lock & Pool Drain",
+    "description": "External API latency inside a DB transaction held JDBC connections open until the checkout pool drained.",
+    "service": "checkout-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-04T14:00:00Z",
+    "ground_truth_root_cause": "db_connection_pool_exhaustion",
+    "ground_truth_label": "Database connection pool exhaustion",
+    "expected_doc_ids": [
+      "RUNBOOK-DB-001",
+      "TECHDOC-DB-001"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: transaction-scoped HTTP call pool drain",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-004",
+    "title": "Hot-Key Redis Cluster Stampede",
+    "description": "Synchronized expiry of hot product keys caused a cache miss storm and 10x origin database read load.",
+    "service": "catalog-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-04T16:00:00Z",
+    "ground_truth_root_cause": "cache_miss_storm",
+    "ground_truth_label": "Cache failure or cache miss storm",
+    "expected_doc_ids": [
+      "RUNBOOK-CACHE-004",
+      "TECHDOC-CACHE-003"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: thundering-herd cache eviction incident",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-005",
+    "title": "CDN Cold-Cache Origin Overload",
+    "description": "Edge cache purge invalidated regional object keys simultaneously, spiking origin latency and DB lookups.",
+    "service": "media-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-04T18:00:00Z",
+    "ground_truth_root_cause": "cache_miss_storm",
+    "ground_truth_label": "Cache failure or cache miss storm",
+    "expected_doc_ids": [
+      "RUNBOOK-CACHE-004",
+      "TECHDOC-CACHE-003"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: CDN cold cache miss storm",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-006",
+    "title": "Regional PSP Timeout Cascade",
+    "description": "External payment gateway suffered regional degradation, returning 504 timeouts after 5000ms.",
+    "service": "payment-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-04T20:00:00Z",
+    "ground_truth_root_cause": "payment_gateway_timeout",
+    "ground_truth_label": "Payment gateway timeout",
+    "expected_doc_ids": [
+      "RUNBOOK-PAY-005",
+      "TECHDOC-PAY-002"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: third-party payment outage cascade",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-007",
+    "title": "3DS Verification ReadTimeout Surge",
+    "description": "Slow upstream 3DS verification exhausted outbound HTTP pools and triggered circuit breakers.",
+    "service": "payment-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-04T22:00:00Z",
+    "ground_truth_root_cause": "payment_gateway_timeout",
+    "ground_truth_label": "Payment gateway timeout",
+    "expected_doc_ids": [
+      "RUNBOOK-PAY-005",
+      "TECHDOC-PAY-002"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: synchronous webhook timeout outage",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-008",
+    "title": "Poison-Pill Message Event Queue Jam",
+    "description": "Malformed payloads repeatedly stalled async workers, building a 60k-message Kafka lag backlog.",
+    "service": "fulfillment-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-05T00:00:00Z",
+    "ground_truth_root_cause": "queue_backlog",
+    "ground_truth_label": "Queue backlog",
+    "expected_doc_ids": [
+      "RUNBOOK-QUEUE-006"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: async poison-pill queue backlog",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-009",
+    "title": "Downstream Slowness Rebalance Storm",
+    "description": "Slow billing webhook retries pushed consumers past max.poll.interval.ms causing rebalance loops.",
+    "service": "billing-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-05T02:00:00Z",
+    "ground_truth_root_cause": "queue_backlog",
+    "ground_truth_label": "Queue backlog",
+    "expected_doc_ids": [
+      "RUNBOOK-QUEUE-006"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: consumer rebalance lag incident",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-010",
+    "title": "Missing Composite Index Table Scan",
+    "description": "Reporting endpoint executed full sequential scans on orders table, saturating disk reads and latency.",
+    "service": "order-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-05T04:00:00Z",
+    "ground_truth_root_cause": "slow_database_queries",
+    "ground_truth_label": "Slow database queries",
+    "expected_doc_ids": [
+      "RUNBOOK-SQL-007"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: unindexed SQL migration slowdown",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-011",
+    "title": "ORM N+1 Slow Query Regression",
+    "description": "ORM lazy loading triggered hundreds of sequential SQL lookups per catalog request, stalling DB reads.",
+    "service": "catalog-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-05T06:00:00Z",
+    "ground_truth_root_cause": "slow_database_queries",
+    "ground_truth_label": "Slow database queries",
+    "expected_doc_ids": [
+      "RUNBOOK-SQL-007"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: ORM N+1 query outage",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-012",
+    "title": "Bad Release Canary HTTP 500 Spike",
+    "description": "Automated rollout of release v4.1.0 pushed an unguarded config key, spiking HTTP 500 errors to 33%.",
+    "service": "checkout-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-05T08:00:00Z",
+    "ground_truth_root_cause": "faulty_deployment",
+    "ground_truth_label": "Faulty software deployment",
+    "expected_doc_ids": [
+      "RUNBOOK-DEP-008"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: faulty release rollout outage",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-013",
+    "title": "Feature-Flag Default Null Dereference",
+    "description": "Changing a feature flag default enabled an untested code path throwing null dereference errors post-deploy.",
+    "service": "cart-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-05T10:00:00Z",
+    "ground_truth_root_cause": "faulty_deployment",
+    "ground_truth_label": "Faulty software deployment",
+    "expected_doc_ids": [
+      "RUNBOOK-DEP-008"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: bad flag rollout regression",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-014",
+    "title": "Kubernetes CoreDNS Conntrack Drop",
+    "description": "Node conntrack exhaustion dropped UDP/53 packets causing widespread SERVFAIL DNS errors.",
+    "service": "api-gateway",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-05T12:00:00Z",
+    "ground_truth_root_cause": "dns_resolution_failure",
+    "ground_truth_label": "DNS resolution failure",
+    "expected_doc_ids": [
+      "RUNBOOK-DNS-009"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: Kubernetes CoreDNS conntrack outage",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-015",
+    "title": "Unrotated WAL Segment Disk Full",
+    "description": "Verbose audit logging filled persistent volumes to 99%, halting WAL appends with ENOSPC errors.",
+    "service": "telemetry-ingestor",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-05T14:00:00Z",
+    "ground_truth_root_cause": "disk_pressure",
+    "ground_truth_label": "Disk pressure",
+    "expected_doc_ids": [
+      "RUNBOOK-DISK-010"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: disk exhaustion / WAL halt postmortem",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-016",
+    "title": "Cross-AZ Fiber Degradation Packet Loss",
+    "description": "Partial optical degradation between AZs caused 3.9% packet loss and cascading gRPC timeouts.",
+    "service": "inventory-service",
+    "severity": "HIGH",
+    "started_at": "2026-12-05T16:00:00Z",
+    "ground_truth_root_cause": "network_packet_loss",
+    "ground_truth_label": "Network packet loss",
+    "expected_doc_ids": [
+      "RUNBOOK-NET-011"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: cloud AZ packet loss degradation",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-017",
+    "title": "Premature JWKS Key Removal Outage",
+    "description": "Rotating signing keys without dual-key overlap invalidated active JWT sessions with HTTP 401.",
+    "service": "auth-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-05T18:00:00Z",
+    "ground_truth_root_cause": "auth_service_failure",
+    "ground_truth_label": "Authentication service failure",
+    "expected_doc_ids": [
+      "RUNBOOK-AUTH-012"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: JWKS rotation auth outage",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  },
+  {
+    "incident_id": "BENCH-PUB-018",
+    "title": "SSO Identity Provider Retry Storm",
+    "description": "Identity provider returned HTTP 503 during certificate refresh, cascading into login failures.",
+    "service": "auth-service",
+    "severity": "CRITICAL",
+    "started_at": "2026-12-05T20:00:00Z",
+    "ground_truth_root_cause": "auth_service_failure",
+    "ground_truth_label": "Authentication service failure",
+    "expected_doc_ids": [
+      "RUNBOOK-AUTH-012"
+    ],
+    "origin": "public_postmortem_inspired",
+    "difficulty": "realistic",
+    "reference_pattern": "Public pattern: SSO/IdP certificate refresh outage",
+    "license_note": "Original summary inspired by publicly documented SRE postmortem pattern; no proprietary logs copied",
+    "split": "evaluation_holdout"
+  }
+]

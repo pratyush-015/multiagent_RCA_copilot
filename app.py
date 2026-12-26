@@ -11,13 +11,19 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from sentinelai.agents.graph import run_investigation
+from sentinelai.agents.graph import resume_investigation, run_investigation
 from sentinelai.agents.knowledge import get_shared_retriever
 from sentinelai.agents.llm_adapter import inspect_llm_configuration
+from sentinelai.agents.persistence import (
+    get_conversation_history,
+    list_investigation_history,
+    load_investigation_by_thread,
+)
 from sentinelai.agents.safety_gate import load_approval_history, record_approval_decision
 from sentinelai.config import get_settings
 from sentinelai.data.generators import load_demo_datasets, load_knowledge_documents
 from sentinelai.evaluation.metrics import run_benchmark_evaluation
+from sentinelai.evaluation.rag_ablation import run_rag_ablation
 from sentinelai.ml.anomaly_detection import detect_metric_anomalies
 from sentinelai.schemas import ROOT_CAUSE_CATALOG, TelemetrySource
 from sentinelai.telemetry.correlation import (
@@ -245,7 +251,10 @@ def main() -> None:
         st.sidebar.caption(
             f"Prometheus: `{'UP' if prom_ok else 'DOWN'}` | Jaeger: `{'UP' if jaeger_ok else 'DOWN'}`"
         )
-    st.sidebar.caption(f"Embedder: `{retriever.vector_store.embedder.name}`")
+    st.sidebar.caption(
+        f"LLM: `{llm_status.provider}:{llm_status.model}` | Embedder: `{retriever.vector_store.embedder.name}`"
+    )
+    st.sidebar.caption(f"Reranker: `{retriever.reranker.name}`")
 
     page = st.sidebar.radio(
         "Navigation",
@@ -443,7 +452,7 @@ def main() -> None:
             if not inc_desc.strip():
                 st.error("Please enter a non-empty incident description.")
             else:
-                with st.spinner("Executing 5-node LangGraph workflow..."):
+                with st.spinner("Executing multi-agent LangGraph workflow (with checkpointing & approval interrupt)..."):
                     result = run_investigation(
                         incident_description=inc_desc,
                         incident_id=inc_id,
@@ -451,12 +460,20 @@ def main() -> None:
                         requested_service=req_service,  # type: ignore[arg-type]
                         requested_severity=req_severity,  # type: ignore[arg-type]
                         telemetry_source=chosen_telemetry_source,
+                        enable_interrupt=True,
+                        persist_history=True,
                         settings=settings,
                     )
                     st.session_state["active_result"] = result
                     if result["incident_id"] not in st.session_state["investigated_ids"]:
                         st.session_state["investigated_ids"].append(result["incident_id"])
                     active = result
+
+        if active and active.get("security_warnings"):
+            st.error(
+                "Prompt-Injection Defense Triggered — Untrusted content quarantined:\n"
+                + "\n".join(f"- {w}" for w in active["security_warnings"])
+            )
 
         if active:
             triage = active.get("triage", {})
@@ -776,28 +793,55 @@ def main() -> None:
                 )
                 st.code(chunk["text"], language="markdown")
 
-        st.subheader("Interactive Hybrid Search Explorer")
+        st.subheader("Interactive Hybrid Search Explorer (Day 2 Advanced RAG)")
         s_col1, s_col2, s_col3 = st.columns([2, 1, 1])
         q_text = s_col1.text_input("Search Query", value="HikariPool checkout connection timeout latency")
         svc_filter = s_col2.selectbox("Service Filter", ["All"] + sorted({d.service for d in docs}))
-        type_filter = s_col3.selectbox("Document Type", ["All", "runbook", "historical_incident"])
+        type_filter = s_col3.selectbox(
+            "Document Type",
+            ["All", "runbook", "historical_incident", "technical_doc", "log_pattern", "incident_record"],
+        )
+        f_col1, f_col2, f_col3, f_col4 = st.columns(4)
+        inc_type_filter = f_col1.selectbox(
+            "Incident Type",
+            ["All"] + sorted({d.incident_type for d in docs}),
+        )
+        date_from = f_col2.text_input("Date From (YYYY-MM-DD)", value="")
+        date_to = f_col3.text_input("Date To (YYYY-MM-DD)", value="")
+        r_opts = f_col4.container()
+        use_rewrite = r_opts.checkbox("Query Rewriting", value=True)
+        use_rerank = r_opts.checkbox("Reranking", value=True)
         if q_text.strip():
+            has_strict = any(
+                [svc_filter != "All", type_filter != "All", inc_type_filter != "All", date_from.strip(), date_to.strip()]
+            )
             hits = retriever.search(
                 query=q_text,
                 top_k=5,
                 service=None if svc_filter == "All" else svc_filter,
                 doc_type=None if type_filter == "All" else type_filter,
-                strict_filter=(svc_filter != "All" or type_filter != "All"),
+                incident_type=None if inc_type_filter == "All" else inc_type_filter,
+                date_from=date_from.strip() or None,
+                date_to=date_to.strip() or None,
+                strict_filter=has_strict,
+                use_query_rewriting=use_rewrite,
+                use_reranking=use_rerank,
             )
             if hits:
                 for h in hits:
-                    with st.expander(f"{h.doc_id} | {h.title} (RRF={h.rrf_score:.5f}, Dense={h.dense_score:.3f}, BM25={h.bm25_score:.2f})"):
-                        st.caption(f"Service: `{h.service}` | Severity: `{h.severity}` | Source: `{h.source}`")
+                    rr_txt = f", Rerank={h.rerank_score:.4f} ({h.reranker_backend})" if h.rerank_score is not None else ""
+                    with st.expander(
+                        f"{h.doc_id} | {h.title} (RRF={h.rrf_score:.5f}, Dense={h.dense_score:.3f}, BM25={h.bm25_score:.2f}{rr_txt})"
+                    ):
+                        st.caption(
+                            f"Type: `{h.doc_type}` | Service: `{h.service}` | IncidentType: `{h.incident_type}` | "
+                            f"Severity: `{h.severity}` | Date: `{h.doc_date}` | Source: `{h.source}`"
+                        )
                         st.write(h.text)
             else:
                 st.info("No documents matched the search and metadata filters.")
 
-        st.subheader("Full Catalog: Runbooks & Historical Postmortems")
+        st.subheader("Full Catalog: Runbooks, Postmortems, Tech Docs, Log Patterns & Incident Records")
         kb_df = pd.DataFrame(
             [
                 {
@@ -805,6 +849,8 @@ def main() -> None:
                     "Type": d.doc_type,
                     "Title": d.title,
                     "Service": d.service,
+                    "Incident Type": d.incident_type,
+                    "Date": d.doc_date,
                     "Severity": d.severity,
                     "Root Cause": d.root_cause_key,
                     "Source": d.source,
@@ -856,6 +902,91 @@ def main() -> None:
             res_df = pd.DataFrame(eval_data["results"])
             st.dataframe(res_df, use_container_width=True)
 
+        st.markdown("---")
+        st.subheader("5-Way RAG Ablation Experiment (Day 2)")
+        ablation_path = settings.artifacts_dir / "rag_ablation_results.json"
+        if st.button("Run 5-Way RAG Ablation"):
+            with st.spinner("Evaluating dense, BM25, hybrid RRF, reranking, and query rewriting..."):
+                ablation_data = run_rag_ablation(settings=settings, force_reindex=False, write_artifacts=True)
+        elif ablation_path.exists():
+            ablation_data = json.loads(ablation_path.read_text(encoding="utf-8"))
+        else:
+            ablation_data = None
+
+        if ablation_data:
+            st.caption(
+                f"Embedder: `{ablation_data['embedder_backend']}` | "
+                f"Reranker: `{ablation_data['reranker_backend']}` | "
+                f"Chunks: `{ablation_data['corpus_chunks']}` | "
+                f"Queries: `{ablation_data['queries_evaluated']}`"
+            )
+            ab_df = pd.DataFrame(
+                [
+                    {
+                        "Method": m["label"],
+                        "Config": m["name"],
+                        "Recall@5": m["recall_at_5"],
+                        "MRR@5": m["mrr_at_5"],
+                        "Median Latency (ms)": m["median_latency_ms"],
+                        "P95 Latency (ms)": m["p95_latency_ms"],
+                    }
+                    for m in ablation_data["methods"]
+                ]
+            )
+            st.dataframe(ab_df, use_container_width=True)
+            st.info(ablation_data["interpretation_note"])
+        else:
+            st.info("Run `python scripts/run_rag_ablation.py` or click **Run 5-Way RAG Ablation**.")
+
+        st.markdown("---")
+        st.subheader("Held-Out 54-Incident Benchmark & Error Analysis (Day 4)")
+        bench_path = settings.artifacts_dir / "benchmark_results_54.json"
+        if bench_path.exists():
+            bench_data = json.loads(bench_path.read_text(encoding="utf-8"))
+            bm = bench_data["metrics"]
+            bla = bench_data["leakage_audit"]
+            b1, b2, b3, b4 = st.columns(4)
+            b1.metric("Top-1 Accuracy (54)", f"{bm['top1_root_cause_accuracy']:.2%}")
+            b2.metric("Top-3 Accuracy (54)", f"{bm['top3_root_cause_accuracy']:.2%}")
+            b3.metric("Context Precision@5", f"{bm['context_precision_at_5']:.4f}")
+            b4.metric("Context Recall@5", f"{bm['context_recall_at_5']:.4f}")
+            st.caption(
+                f"Leakage Audit: `passed={bla['passed']}` (`violations={bla['leakage_violations']}`, "
+                f"max Jaccard=`{bla['max_description_chunk_jaccard']}`) | "
+                f"P50/P95: `{bm['p50_latency_ms']:.1f} / {bm['p95_latency_ms']:.1f} ms` | "
+                f"Ragas: `{bm['ragas_status']}`"
+            )
+
+            ch_cols = st.columns(2)
+            c1_path = settings.artifacts_dir / "charts" / "rag_ablation_54.png"
+            c2_path = settings.artifacts_dir / "charts" / "diagnosis_ablation_54.png"
+            c3_path = settings.artifacts_dir / "charts" / "per_root_cause_accuracy_54.png"
+            if c1_path.exists():
+                ch_cols[0].image(str(c1_path), caption="5-Way RAG Ablation (54 Held-Out Incidents)")
+            if c2_path.exists():
+                ch_cols[1].image(str(c2_path), caption="Diagnosis Ablation & Difficulty Breakdown")
+            if c3_path.exists():
+                st.image(str(c3_path), caption="Per-Root-Cause Top-1 Accuracy (54 Held-Out Incidents)")
+
+            ea = bench_data["error_analysis"]
+            with st.expander(
+                f"Error Analysis (Wrong Top-1: {ea['incorrect_top1_count']}, "
+                f"Misleading Docs: {ea['misleading_top1_docs_count']}, "
+                f"Missing Evidence: {ea['missing_evidence_count']}, "
+                f"Tool Failures: {ea['failed_tool_calls_count']})"
+            ):
+                if ea["incorrect_predictions"]:
+                    st.markdown("**Incorrect Top-1 Predictions**")
+                    st.dataframe(pd.DataFrame(ea["incorrect_predictions"]), use_container_width=True)
+                if ea["misleading_docs"]:
+                    st.markdown("**Misleading Top-1 Retrieved Documents**")
+                    st.dataframe(pd.DataFrame(ea["misleading_docs"]), use_container_width=True)
+                if ea["missing_evidence"]:
+                    st.markdown("**Missing Evidence Cases**")
+                    st.dataframe(pd.DataFrame(ea["missing_evidence"]), use_container_width=True)
+        else:
+            st.info("Run `python scripts/run_benchmark.py` to generate the 54-incident benchmark & charts.")
+
     # ------------------------------------------------------------------
     # PAGE 6: HUMAN APPROVAL
     # ------------------------------------------------------------------
@@ -888,29 +1019,76 @@ def main() -> None:
             notes = st.text_area("Approval / Rejection Notes", placeholder="Verified HikariCP pool saturation metrics and RUNBOOK-DB-001.")
 
             b1, b2 = st.columns(2)
+            is_paused_interrupt = active.get("_checkpoint_status") == "paused_awaiting_approval" and bool(active.get("thread_id"))
             if b1.button("Approve Remediation (Simulated)", type="primary", use_container_width=True):
-                rec = record_approval_decision(
-                    investigation_state=active,
-                    decision="APPROVED",
-                    reviewer=reviewer,
-                    notes=notes,
-                    settings=settings,
-                )
-                active["safety_gate"]["approval_status"] = "APPROVED"
-                st.success(f"Recorded simulated APPROVAL `{rec.approval_id}` at `{rec.decided_at}`.")
+                if is_paused_interrupt:
+                    resumed = resume_investigation(
+                        thread_id=active["thread_id"],
+                        decision="APPROVED",
+                        reviewer=reviewer,
+                        notes=notes,
+                        settings=settings,
+                    )
+                    st.session_state["active_result"] = resumed
+                    active = resumed
+                    rec_info = resumed.get("human_decision", {})
+                    st.success(f"Resumed LangGraph interrupt: APPROVED `{rec_info.get('approval_id', '')}`.")
+                else:
+                    rec = record_approval_decision(
+                        investigation_state=active,
+                        decision="APPROVED",
+                        reviewer=reviewer,
+                        notes=notes,
+                        settings=settings,
+                    )
+                    active["safety_gate"]["approval_status"] = "APPROVED"
+                    st.success(f"Recorded simulated APPROVAL `{rec.approval_id}` at `{rec.decided_at}`.")
 
             if b2.button("Reject Remediation", use_container_width=True):
-                rec = record_approval_decision(
-                    investigation_state=active,
-                    decision="REJECTED",
-                    reviewer=reviewer,
-                    notes=notes,
-                    settings=settings,
-                )
-                active["safety_gate"]["approval_status"] = "REJECTED"
-                st.warning(f"Recorded REJECTION `{rec.approval_id}` at `{rec.decided_at}`.")
+                if is_paused_interrupt:
+                    resumed = resume_investigation(
+                        thread_id=active["thread_id"],
+                        decision="REJECTED",
+                        reviewer=reviewer,
+                        notes=notes,
+                        settings=settings,
+                    )
+                    st.session_state["active_result"] = resumed
+                    active = resumed
+                    rec_info = resumed.get("human_decision", {})
+                    st.warning(f"Resumed LangGraph interrupt: REJECTED `{rec_info.get('approval_id', '')}`.")
+                else:
+                    rec = record_approval_decision(
+                        investigation_state=active,
+                        decision="REJECTED",
+                        reviewer=reviewer,
+                        notes=notes,
+                        settings=settings,
+                    )
+                    active["safety_gate"]["approval_status"] = "REJECTED"
+                    st.warning(f"Recorded REJECTION `{rec.approval_id}` at `{rec.decided_at}`.")
         else:
             st.warning("Run an incident investigation first in **Incident Investigation** to review and approve a remediation.")
+
+        st.subheader("Persistent Investigation & Checkpoint History (SQLite)")
+        inv_hist = list_investigation_history(settings=settings, limit=20)
+        if inv_hist:
+            st.dataframe(pd.DataFrame(inv_hist), use_container_width=True)
+            thread_ids = [r["thread_id"] for r in inv_hist]
+            sel_thread = st.selectbox("Inspect Conversation / Trace for Thread", thread_ids)
+            col_l1, col_l2 = st.columns([1, 2])
+            if col_l1.button("Load Thread Into Active View"):
+                loaded = load_investigation_by_thread(sel_thread, settings=settings)
+                if loaded:
+                    st.session_state["active_result"] = loaded
+                    st.success(f"Loaded thread `{sel_thread}`.")
+            turns = get_conversation_history(sel_thread, settings=settings)
+            if turns:
+                with col_l2:
+                    for t in turns:
+                        st.caption(f"**{t['role'].upper()}** ({t['created_at']}): {t['content']}")
+        else:
+            st.caption("No persisted investigation threads yet.")
 
         st.subheader("Approval Audit History")
         history = load_approval_history(settings)
