@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Problem Statement
+## 1. Problem it solves
 
 During high-severity outages, on-call engineers must correlate fragmented signals across logs, time-series metrics, deployment histories, and scattered runbooks under intense time pressure. Manual triage slows Mean Time to Resolution (MTTR) and increases the risk of applying an unsafe remediation.
 
@@ -114,8 +114,6 @@ Generated deterministically via `src/sentinelai/data/generators.py` (`seed=42`):
 pip install -r requirements.txt
 pip install -e . --no-deps
 ```
-
-*(Optional: copy `.env.example` to `.env` to customize settings.)*
 
 ### Seed Data & Local Qdrant Store
 
@@ -264,7 +262,7 @@ See `artifacts/evaluation_report.md` after running `python scripts/run_eval.py` 
 | Configurable Gemini LLM, Conditional Routing, Checkpoints, Interrupts & Prompt Guard | **Implemented (Day 3)** | `agents/llm_adapter.py`, `agents/persistence.py`, `security/prompt_guard.py` (falls back deterministically without API key) |
 | Cross-Encoder Neural Weights (optional cached model) & Cloud Qdrant | **Optional / P1** | Hooks ready in `rag/reranker.py` & `rag/vector_store.py` |
 | RAGAS Faithfulness Evaluation | **Planned (P1)** | Placeholder guarded in `evaluation/metrics.py` |
-| FastAPI Backend, Docker, CI/CD, AWS/Azure | **Planned (P1)** | See deployment plan below |
+| FastAPI Backend, Docker, CI/CD, AWS/Azure | **Planned (P1)** | 
 
 ---
 
